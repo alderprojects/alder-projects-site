@@ -84,10 +84,26 @@ export async function refreshFuel(now = new Date()): Promise<SourceResult> {
   }
 }
 
-export async function runPublicFeeds(now = new Date()): Promise<SourceResult[]> {
+/**
+ * Each source starts only while the deadline has room for its worst case
+ * (two 10 s tries plus writes, about 25 s). A source that does not fit is
+ * reported as deferred and runs tomorrow.
+ */
+const SOURCE_WORST_MS = 25_000
+export async function runPublicFeeds(now = new Date(), budgetMs = 45_000): Promise<SourceResult[]> {
+  const deadline = Date.now() + budgetMs
+  const sources: [string, () => Promise<SourceResult>][] = [
+    ['cpsc', () => refreshRecalls(now)],
+    ['eia', () => refreshFuel(now)],
+  ]
   const out: SourceResult[] = []
-  out.push(await refreshRecalls(now))
-  out.push(await refreshFuel(now))
+  for (const [name, run] of sources) {
+    if (deadline - Date.now() < SOURCE_WORST_MS) {
+      out.push({ source: name, status: 'skipped', written: 0, detail: 'deferred: out of time' })
+      continue
+    }
+    out.push(await run())
+  }
   return out
 }
 

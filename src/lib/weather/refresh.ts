@@ -12,7 +12,7 @@
  */
 import { prisma } from '@/lib/db'
 import { alertsForPoint, fetchForecast, fetchPoint, fetchStateAlerts, type NwsAlert } from './nws'
-import { buildWatch, weekRange } from './rules'
+import { buildWatch, seasonOpen, weekRange } from './rules'
 
 const RESOLVE_PER_RUN = 40
 const CONCURRENCY = 6
@@ -46,7 +46,13 @@ export async function runWeatherRefresh(budgetMs = 60_000, now = new Date()): Pr
   const out: WeatherRefreshResult = { resolved: 0, resolveFailed: 0, states: 0, snapshots: 0, failed: 0, deferred: 0 }
 
   // 1. Resolve grid points not yet resolved.
-  const unresolved = await prisma.weatherPoint.findMany({ where: { gridId: null }, take: RESOLVE_PER_RUN })
+  // Oldest first; a point that failed in the last 7 days waits, so a few bad
+  // points can never block new ones from resolving.
+  const unresolved = await prisma.weatherPoint.findMany({
+    where: { gridId: null, OR: [{ lastError: null }, { updatedAt: { lt: new Date(now.getTime() - 7 * DAY) } }] },
+    orderBy: { updatedAt: 'asc' },
+    take: RESOLVE_PER_RUN,
+  })
   for (const p of unresolved) {
     if (Date.now() > deadline) break
     try {
@@ -91,10 +97,20 @@ export async function runWeatherRefresh(budgetMs = 60_000, now = new Date()): Pr
     async (p) => {
       try {
         const fc = await fetchForecast({ gridId: p.gridId!, gridX: p.gridX!, gridY: p.gridY! })
-        const recent = await prisma.weatherSnapshot.aggregate({
-          where: { jurisdictionId: p.jurisdictionId, fetchedAt: { gte: new Date(now.getTime() - 30 * DAY) } },
-          _min: { lowF: true },
-        })
+        // An empty forecast is a failed read, never a "quiet week".
+        if (!fc.periods.length) throw new Error('NWS returned no forecast periods')
+        const [recent, oldest] = await Promise.all([
+          prisma.weatherSnapshot.aggregate({
+            where: { jurisdictionId: p.jurisdictionId, fetchedAt: { gte: new Date(now.getTime() - 30 * DAY) } },
+            _min: { lowF: true },
+          }),
+          prisma.weatherSnapshot.findFirst({ where: { jurisdictionId: p.jurisdictionId }, orderBy: { fetchedAt: 'asc' }, select: { fetchedAt: true } }),
+        ])
+        const historyDays = oldest ? (now.getTime() - oldest.fetchedAt.getTime()) / DAY : 0
+        const flagged =
+          p.firstFreezeSeason === now.getUTCFullYear() && p.firstFreezeUntil && p.firstFreezeLowF !== null
+            ? { lowF: p.firstFreezeLowF, lowDay: p.firstFreezeDay || '', until: p.firstFreezeUntil.toISOString() }
+            : null
         const alerts = alertsForPoint(alertsByState.get(p.jurisdiction.state) || [], {
           forecastZone: p.forecastZone || '',
           countyZone: p.countyZone || '',
@@ -105,9 +121,23 @@ export async function runWeatherRefresh(budgetMs = 60_000, now = new Date()): Pr
           issuedAt: fc.generatedAt,
           alerts,
           timeZone: tz,
-          recentLowF: recent._min.lowF ?? null,
+          freeze: {
+            canFlag: seasonOpen({ now, historyDays, recentLowF: recent._min.lowF ?? null, flaggedSeason: p.firstFreezeSeason ?? null }),
+            flagged,
+          },
           now,
         })
+        if (watch.firstFreezeFlagged) {
+          await prisma.weatherPoint.update({
+            where: { jurisdictionId: p.jurisdictionId },
+            data: {
+              firstFreezeSeason: now.getUTCFullYear(),
+              firstFreezeLowF: watch.firstFreezeFlagged.lowF,
+              firstFreezeDay: watch.firstFreezeFlagged.lowDay,
+              firstFreezeUntil: new Date(watch.firstFreezeFlagged.until),
+            },
+          })
+        }
         const r = weekRange(fc.periods)
         await prisma.weatherSnapshot.create({
           data: {

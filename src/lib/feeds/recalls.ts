@@ -15,6 +15,8 @@
  */
 import { getJson, isoDay } from './http'
 
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+
 const BASE = 'https://www.saferproducts.gov/RestWebServices/Recall'
 
 export interface CpscRecall {
@@ -44,9 +46,9 @@ export const RECALL_TOPICS: { topic: string; feature: string; words: RegExp }[] 
   { topic: 'generator', feature: 'generator', words: /\bgenerators?\b|transfer switch/i },
   { topic: 'heating', feature: 'oil_or_propane', words: /\b(furnace|boiler|propane|kerosene|oil[- ]filled|heating oil)\b/i },
   { topic: 'wood heat', feature: 'chimney', words: /\b(wood ?stove|pellet stove|fireplace|chimney|fire ?log)s?\b/i },
-  { topic: 'boating', feature: 'boat', words: /\b(boat|outboard|life ?jacket|personal flotation|pfd|kayak|paddle ?board|trailer)s?\b/i },
+  { topic: 'boating', feature: 'boat', words: /\b(boat|outboard|life ?jacket|personal flotation|pfd|kayak|paddle ?board|boat trailer)s?\b/i },
   { topic: 'water', feature: 'well', words: /\b(well pump|pressure tank|water softener|water filter)s?\b/i },
-  { topic: 'alarms', feature: 'all', words: /\b(smoke alarm|smoke detector|carbon monoxide|co alarm|fire extinguisher)s?\b/i },
+  { topic: 'alarms', feature: 'all', words: /\b(smoke (alarm|detector)|(carbon monoxide|co) (alarm|detector)|smoke and (carbon monoxide|co) (alarm|detector)|fire extinguisher)s?\b/i },
   { topic: 'heaters', feature: 'all', words: /\b(space heater|portable heater|electric heater|heated blanket|electric blanket)s?\b/i },
   { topic: 'pool and hot tub', feature: 'pool', words: /\b(pool|spa|hot tub|swim jet|pool pump|pool heater)s?\b/i },
   { topic: 'off-road', feature: 'off_road', words: /\b(all-terrain vehicle|atv|utv|rov|off-road vehicle|snowmobile|golf cart)s?\b/i },
@@ -68,8 +70,13 @@ export interface RecallItem {
   hazard: string | null
 }
 
+/**
+ * What the product is, without the hazard: CPSC titles end "Due to ... Hazard",
+ * and words there ("Carbon Monoxide Poisoning") would match the wrong topic.
+ */
 function text(r: CpscRecall): string {
-  return [r.Title, ...(r.Products || []).map((p) => `${p.Name || ''} ${p.Type || ''}`)].join(' ')
+  const title = r.Title.replace(/\s+due to\b.*$/i, '')
+  return [title, ...(r.Products || []).map((p) => `${p.Name || ''} ${p.Type || ''}`)].join(' ')
 }
 
 /** Keep a recall only if it hits a second-home topic. Pure. */
@@ -79,15 +86,16 @@ export function classifyRecall(r: CpscRecall): RecallItem | null {
   if (!hits.length) return null
   // Personal items that only share a word with a house topic.
   if (/\bhand ?warmers?\b|\bheated (vest|jacket|gloves?|socks)\b/i.test(t)) return null
-  // Children's products are out of scope for this email even if they mention a topic word.
-  if (/\b(child|children'?s|toddler|infant|baby|crib|toy)\b/i.test(r.Title) && !hits.some((h) => h.feature !== 'all')) return null
+  // Children's products are out of scope, except pools and off-road vehicles,
+  // which a second home may well have for visiting grandchildren.
+  if (/\b(child|children|children'?s|toddlers?|infants?|bab(y|ies)|cribs?|toys?|kids?'?)\b/i.test(r.Title) && !hits.some((h) => h.feature === 'pool' || h.feature === 'off_road')) return null
   const brands = [
     ...(r.Manufacturers || []).map((m) => m.Name || ''),
     // CPSC titles start with the company: "Acme Recalls ..."
     (r.Title.match(/^(.+?)\s+Recalls?\b/i) || [])[1] || '',
   ]
     .map((s) => s.trim())
-    .filter(Boolean)
+    .filter((s) => norm(s).length >= 3)
   return {
     sourceId: `cpsc:${r.RecallID}`,
     recallNumber: String(r.RecallNumber),
@@ -103,8 +111,6 @@ export function classifyRecall(r: CpscRecall): RecallItem | null {
   }
 }
 
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
-
 /**
  * Does a recall apply to this house? Returns the strength of the match:
  *  "brand"   — the house book records this make for a matching topic
@@ -115,9 +121,11 @@ export function matchRecall(
   item: RecallItem,
   house: { features: string[]; makes: string[] }
 ): 'brand' | 'feature' | null {
+  // Whole words only: a make of "Ace" must not match "Space Heaters".
   const makes = house.makes.map(norm).filter((m) => m.length >= 3)
-  const brands = item.brands.map(norm)
-  const brandHit = makes.some((m) => brands.some((b) => b.includes(m) || m.includes(b)) || norm(item.title).includes(m))
+  const brands = item.brands.map(norm).filter((b) => b.length >= 3)
+  const hasWords = (hay: string, needle: string) => (' ' + hay + ' ').includes(' ' + needle + ' ')
+  const brandHit = makes.some((m) => brands.some((b) => hasWords(b, m) || hasWords(m, b)) || hasWords(norm(item.title), m))
   const featureHit = item.features.some((f) => f === 'all' || house.features.includes(f))
   if (brandHit && featureHit) return 'brand'
   if (featureHit) return 'feature'

@@ -80,10 +80,11 @@ export const FAST_RISE_FT = 1.0
 
 export function waterLine(name: string, c: LevelChange): { line: string; notable: boolean } {
   if (c.changeFt === null) return { line: `${name}: no reading from a week ago to compare.`, notable: false }
-  const a = Math.abs(c.changeFt)
-  if (a < STEADY_FT) return { line: `${name}: about the same as a week ago.`, notable: false }
+  // Compare the number we print, so "1.0 ft higher" is always notable.
+  const shown = Math.round(Math.abs(c.changeFt) * 10) / 10
+  if (shown < STEADY_FT) return { line: `${name}: about the same as a week ago.`, notable: false }
   const dir = c.changeFt > 0 ? 'higher' : 'lower'
-  return { line: `${name}: ${a.toFixed(1)} ft ${dir} than a week ago.`, notable: c.changeFt >= FAST_RISE_FT }
+  return { line: `${name}: ${shown.toFixed(1)} ft ${dir} than a week ago.`, notable: c.changeFt > 0 && shown >= FAST_RISE_FT }
 }
 
 export function waterBlock(readings: { name: string; change: LevelChange }[]) {

@@ -58,8 +58,13 @@ interface Step {
   name: string
   /** Estimated worst case, used to decide whether to start it at all. */
   estimateMs: number
-  /** Return a short detail string for the report. */
-  run: () => Promise<string>
+  /** Return a short detail string for the report. Receives the ms it may use. */
+  run: (budgetMs: number) => Promise<string>
+  /**
+   * v7.5.1 — start only if the full estimate fits in what remains (not the
+   * 10 s minimum slice). Used by steps that take their budget as an argument.
+   */
+  strictBudget?: boolean
   /** Optional gate — e.g. weekly jobs. */
   when?: (now: Date) => boolean
   /** Env flag that disables the step. */
@@ -105,21 +110,24 @@ const STEPS: Step[] = [
     // the whole remaining budget.
     name: 'second-home-weather',
     estimateMs: 60_000,
+    strictBudget: true,
     disableFlag: 'DISABLE_SECOND_HOME_WEATHER',
-    run: async () => {
+    run: async (budgetMs) => {
       const { runWeatherRefresh, weatherDetail } = await import('@/lib/weather/refresh')
-      return weatherDetail(await runWeatherRefresh(55_000))
+      // Keep 20 s back for one slow NWS call (2 x 8 s) and the DB writes.
+      return weatherDetail(await runWeatherRefresh(Math.max(0, Math.min(55_000, budgetMs) - 20_000)))
     },
   },
   {
     // v7.5.2/3 — public data feeds (CPSC recalls, EIA fuel, FEMA, USGS). Each
     // source has its own DISABLE_FEED_* switch inside the step.
     name: 'public-feeds',
-    estimateMs: 45_000,
+    estimateMs: 75_000,
+    strictBudget: true,
     disableFlag: 'DISABLE_PUBLIC_FEEDS',
-    run: async () => {
+    run: async (budgetMs) => {
       const { runPublicFeeds, feedsDetail } = await import('@/lib/feeds/refresh')
-      return feedsDetail(await runPublicFeeds())
+      return feedsDetail(await runPublicFeeds(new Date(), budgetMs))
     },
   },
   {
@@ -160,7 +168,8 @@ export async function runDailySteps(
       continue
     }
     // Start only if the worst case fits, or at minimum a usable slice does.
-    if (remaining < MIN_SLICE_MS || remaining < Math.min(step.estimateMs, MIN_SLICE_MS * 2)) {
+    const needs = step.strictBudget ? step.estimateMs : Math.min(step.estimateMs, MIN_SLICE_MS * 2)
+    if (remaining < MIN_SLICE_MS || remaining < needs) {
       steps.push({
         name: step.name,
         status: 'skipped_budget',
@@ -172,7 +181,7 @@ export async function runDailySteps(
 
     const t0 = Date.now()
     try {
-      const detail = await step.run()
+      const detail = await step.run(Math.min(remaining, step.estimateMs))
       steps.push({ name: step.name, status: 'ok', ms: Date.now() - t0, detail })
     } catch (e) {
       // One step failing must never cost the rest of the run, or the email.

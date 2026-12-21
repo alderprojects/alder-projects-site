@@ -96,7 +96,7 @@ export async function refreshFema(now = new Date()): Promise<SourceResult> {
     if (!places.length) return { source: 'fema', status: 'skipped', written: 0, detail: 'no counties loaded' }
     const byFips = new Map(places.map((p) => [p.countyFips as string, p.id]))
     const covered = Array.from(byFips.keys())
-    const decls = await fetchRecentDeclarations(new Date(now.getTime() - 45 * DAY))
+    const decls = await fetchRecentDeclarations(new Date(now.getTime() - 120 * DAY))
     let written = 0
     for (const d of decls) {
       for (const fips of countiesFor(d, covered)) {
@@ -113,7 +113,7 @@ export async function refreshFema(now = new Date()): Promise<SourceResult> {
         written++
       }
     }
-    return { source: 'fema', status: 'ok', written, detail: `${decls.length} declarations in 45 days, ${written} for covered counties` }
+    return { source: 'fema', status: 'ok', written, detail: `${decls.length} declaration rows in 120 days, ${written} for covered counties` }
   } catch (e) {
     return { source: 'fema', status: 'failed', written: 0, detail: (e as Error).message.slice(0, 160) }
   }
@@ -149,12 +149,28 @@ export async function refreshWater(now = new Date(), deadline = Date.now() + 20_
   return { source: 'usgs', status, written, detail: `${gauges.length} gauges, ${written} written, ${failed} failed` }
 }
 
-export async function runPublicFeeds(now = new Date()): Promise<SourceResult[]> {
+/**
+ * Each source starts only while the deadline has room for its worst case
+ * (two 10 s tries plus writes, about 25 s). A source that does not fit is
+ * reported as deferred and runs tomorrow.
+ */
+const SOURCE_WORST_MS = 25_000
+export async function runPublicFeeds(now = new Date(), budgetMs = 45_000): Promise<SourceResult[]> {
+  const deadline = Date.now() + budgetMs
+  const sources: [string, () => Promise<SourceResult>][] = [
+    ['cpsc', () => refreshRecalls(now)],
+    ['eia', () => refreshFuel(now)],
+    ['fema', () => refreshFema(now)],
+    ['usgs', () => refreshWater(now, Math.min(deadline, Date.now() + 20_000))],
+  ]
   const out: SourceResult[] = []
-  out.push(await refreshRecalls(now))
-  out.push(await refreshFuel(now))
-  out.push(await refreshFema(now))
-  out.push(await refreshWater(now))
+  for (const [name, run] of sources) {
+    if (deadline - Date.now() < SOURCE_WORST_MS) {
+      out.push({ source: name, status: 'skipped', written: 0, detail: 'deferred: out of time' })
+      continue
+    }
+    out.push(await run())
+  }
   return out
 }
 

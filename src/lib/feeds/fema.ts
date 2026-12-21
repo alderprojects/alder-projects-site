@@ -37,13 +37,26 @@ export interface FemaDeclaration {
   fipsCountyCode: string
   designatedArea: string
   lastIAFilingDate?: string | null
+  tribalRequest?: boolean
 }
 
+/**
+ * Paged with $skip so a heavy season is never cut at 1000 rows. Counties
+ * added to a declaration later by amendment keep the original
+ * declarationDate (to confirm on a live amendment), so callers use a window
+ * well past the 45 days we show: 120 days.
+ */
 export async function fetchRecentDeclarations(since: Date): Promise<FemaDeclaration[]> {
   const filter = `declarationDate ge '${since.toISOString().slice(0, 10)}T00:00:00.000Z'`
-  const url = `${URL_BASE}?$filter=${encodeURIComponent(filter)}&$orderby=${encodeURIComponent('declarationDate desc')}&$top=1000`
-  const r = await getJson<{ DisasterDeclarationsSummaries?: FemaDeclaration[] }>(url)
-  return r.DisasterDeclarationsSummaries || []
+  const out: FemaDeclaration[] = []
+  for (let skip = 0; skip < 10_000; skip += 1000) {
+    const url = `${URL_BASE}?$filter=${encodeURIComponent(filter)}&$orderby=${encodeURIComponent('declarationDate desc')}&$top=1000&$skip=${skip}`
+    const r = await getJson<{ DisasterDeclarationsSummaries?: FemaDeclaration[] }>(url)
+    const rows = r.DisasterDeclarationsSummaries || []
+    out.push(...rows)
+    if (rows.length < 1000) break
+  }
+  return out
 }
 
 /** 5-digit county FIPS this row covers, or "<ss>000" for statewide. */
@@ -52,21 +65,26 @@ export const countyKey = (d: Pick<FemaDeclaration, 'fipsStateCode' | 'fipsCounty
 
 /** Which covered counties a declaration applies to. Pure. */
 export function countiesFor(d: FemaDeclaration, covered: string[]): string[] {
+  const five = covered.filter((c) => /^\d{5}$/.test(c))
   const k = countyKey(d)
-  if (k.endsWith('000')) return covered.filter((c) => c.startsWith(k.slice(0, 2)))
-  return covered.includes(k) ? [k] : []
+  if (k.endsWith('000')) {
+    // Fan out only for a true statewide row, never a tribal request.
+    if (d.tribalRequest || !/statewide/i.test(d.designatedArea || '')) return []
+    return five.filter((c) => c.startsWith(k.slice(0, 2)))
+  }
+  return five.includes(k) ? [k] : []
 }
 
 const TYPE: Record<string, string> = {
-  DR: 'a major disaster',
-  EM: 'an emergency',
-  FM: 'a fire management assistance declaration',
+  DR: 'a federal major-disaster declaration',
+  EM: 'a federal emergency declaration',
+  FM: 'a federal fire management assistance declaration',
 }
 
 const day = (iso: string) =>
   new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso))
 
-export function femaBlock(rows: FemaDeclaration[], countyName: string, retrievedAt: Date) {
+export function femaBlock(rows: FemaDeclaration[], countyName: string, retrievedAt: Date, now: Date = retrievedAt) {
   if (!rows.length) return null
   // One line per declaration string; the newest first.
   const seen = new Set<string>()
@@ -75,10 +93,11 @@ export function femaBlock(rows: FemaDeclaration[], countyName: string, retrieved
     .sort((a, b) => b.declarationDate.localeCompare(a.declarationDate))
     .slice(0, 2)
   const lines = uniq.map((r) => {
-    const kind = TYPE[r.declarationType] || 'a declaration'
+    const kind = TYPE[r.declarationType] || 'a federal declaration'
     const help = r.ihProgramDeclared || r.iaProgramDeclared ? ' Help for individuals is part of it.' : ''
-    const last = r.lastIAFilingDate ? ` FEMA lists ${day(r.lastIAFilingDate)} as the last day to apply.` : ''
-    return `${countyName} is in ${kind} declared on ${day(r.declarationDate)}: ${titleCase(r.declarationTitle)}.${help}${last}`
+    const future = r.lastIAFilingDate && new Date(r.lastIAFilingDate).getTime() >= now.getTime()
+    const last = future ? ` FEMA lists ${day(r.lastIAFilingDate as string)} as the last day to apply.` : ''
+    return `${countyName} is part of ${kind} made on ${day(r.declarationDate)}: ${titleCase(r.declarationTitle)}.${help}${last}`
   })
   const stamp = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York', timeZoneName: 'short' }).format(retrievedAt)
   return {

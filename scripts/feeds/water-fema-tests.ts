@@ -35,17 +35,22 @@ const MILTON: FemaDeclaration = {
   lastIAFilingDate: '2025-01-08T00:00:00.000Z',
 }
 const STATEWIDE: FemaDeclaration = { ...MILTON, femaDeclarationString: 'EM-3600-FL', declarationType: 'EM', fipsCountyCode: '000', designatedArea: 'Statewide', ihProgramDeclared: false, lastIAFilingDate: null, declarationDate: '2024-10-07T00:00:00.000Z' }
+const TRIBAL: FemaDeclaration = { ...STATEWIDE, femaDeclarationString: 'DR-4900-FL', designatedArea: 'Seminole Tribe of Florida', tribalRequest: true }
 
 console.log('\n=== FEMA ===')
 {
   check('county key pads codes', countyKey({ fipsStateCode: '12', fipsCountyCode: '71' }) === '12071')
   check('county declaration hits only that county', countiesFor(MILTON, ['12071', '12015', '50001']).join() === '12071')
   check('statewide declaration hits every covered county in the state', countiesFor(STATEWIDE, ['12071', '12015', '50001']).join() === '12071,12015')
+  check('a tribal row with county 000 does not fan out', countiesFor(TRIBAL, ['12071', '12015']).length === 0)
+  check('a 3-digit county code is never matched', countiesFor(STATEWIDE, ['071']).length === 0)
   check('uncovered county ignored', countiesFor(MILTON, ['50001']).length === 0)
-  const b = femaBlock([MILTON, STATEWIDE, MILTON], 'Lee County', new Date('2026-12-21T18:30:00Z'))!
-  check('one line per declaration, newest first', b.lines.length === 2 && b.lines[0].startsWith('Lee County is in a major disaster'), b.lines.join(' / '))
-  check('major disaster line', b.lines[0] === 'Lee County is in a major disaster declared on Oct 11, 2024: Hurricane Milton. Help for individuals is part of it. FEMA lists Jan 8, 2025 as the last day to apply.', b.lines[0])
-  check('emergency line without help or last day', b.lines[1] === 'Lee County is in an emergency declared on Oct 7, 2024: Hurricane Milton.', b.lines[1])
+  const b = femaBlock([MILTON, STATEWIDE, MILTON], 'Lee County', new Date('2026-12-21T18:30:00Z'), new Date('2024-10-20T12:00:00Z'))!
+  check('one line per declaration, newest first', b.lines.length === 2 && b.lines[0].startsWith('Lee County is part of a federal major-disaster'), b.lines.join(' / '))
+  check('major disaster line', b.lines[0] === 'Lee County is part of a federal major-disaster declaration made on Oct 11, 2024: Hurricane Milton. Help for individuals is part of it. FEMA lists Jan 8, 2025 as the last day to apply.', b.lines[0])
+  check('emergency line without help or last day', b.lines[1] === 'Lee County is part of a federal emergency declaration made on Oct 7, 2024: Hurricane Milton.', b.lines[1])
+  const late = femaBlock([MILTON], 'Lee County', new Date('2026-12-21T18:30:00Z'))!
+  check('a last day to apply that has passed is not shown', !/last day to apply/.test(late.lines[0]), late.lines[0])
   check('source carries retrieval time and the required FEMA line', b.source.includes('retrieved Dec 21') && b.source.endsWith(FEMA_CREDIT), b.source)
   check('links DisasterAssistance.gov', b.links[0] === 'https://www.disasterassistance.gov/')
   check('no rows, no block', femaBlock([], 'Lee County', new Date()) === null)
@@ -64,6 +69,8 @@ function D(time: string, value: number, unit = 'ft'): DailyValue {
   check('under 0.1 ft is about the same', waterLine('Lake Bomoseen', steady).line === 'Lake Bomoseen: about the same as a week ago.')
   const falling = levelChange([D('2027-10-01', 7.0), D('2027-10-09', 6.5)])!
   check('±1 day tolerance and lower wording', falling.weekAgoDay === '2027-10-01' && waterLine('Lake', falling).line === 'Lake: 0.5 ft lower than a week ago.', JSON.stringify(falling))
+  const near = levelChange([D('2027-04-01', 10.0), D('2027-04-08', 10.96)])!
+  check('0.96 ft prints 1.0 and counts as notable', waterLine('Lake', near).line === 'Lake: 1.0 ft higher than a week ago.' && waterLine('Lake', near).notable)
   const gap = levelChange([D('2027-10-01', 7.0), D('2027-10-04', 6.9)])!
   check('no week-ago reading says so', waterLine('Lake', { ...gap, weekAgoDay: null, changeFt: null }).line === 'Lake: no reading from a week ago to compare.')
   check('non-foot units are ignored', levelChange([D('2027-01-01', 300, 'ft3/s')]) === null)

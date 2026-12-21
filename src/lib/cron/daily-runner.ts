@@ -112,10 +112,10 @@ const STEPS: Step[] = [
     },
   },
   {
-    // v7.5.2 — public data feeds (CPSC recalls, EIA fuel prices). Each
+    // v7.5.2/3 — public data feeds (CPSC recalls, EIA fuel, FEMA, USGS). Each
     // source has its own DISABLE_FEED_* switch inside the step.
     name: 'public-feeds',
-    estimateMs: 30_000,
+    estimateMs: 45_000,
     disableFlag: 'DISABLE_PUBLIC_FEEDS',
     run: async () => {
       const { runPublicFeeds, feedsDetail } = await import('@/lib/feeds/refresh')

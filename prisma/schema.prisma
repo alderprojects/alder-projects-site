@@ -1647,6 +1647,7 @@ model Jurisdiction {
   weatherPoint WeatherPoint?
   weather      WeatherSnapshot[]
   feedItems    FeedItem[]
+  waterGauges  WaterGauge[]
 
   @@index([state])
   @@index([parentId])
@@ -2047,4 +2048,21 @@ model FeedItem {
   @@index([source, publishedAt])
   @@index([kind, state])
   @@index([jurisdictionId])
+}
+
+// v7.5.3 — USGS gauges chosen by hand for a place. No gauge, no water line.
+model WaterGauge {
+  id                   String       @id @default(cuid())
+  jurisdictionId       String
+  jurisdiction         Jurisdiction @relation(fields: [jurisdictionId], references: [id], onDelete: Cascade)
+  monitoringLocationId String // e.g. "USGS-04282500"
+  name                 String // shown to owners, e.g. "Lake Dunmore"
+  parameterCode        String // "00065" | "62614" | "62615"
+  kind                 String // "lake" | "river" | "tide"
+  active               Boolean      @default(true)
+  checkedBy            String? // who confirmed the gauge describes this water
+  checkedAt            DateTime?
+  createdAt            DateTime     @default(now())
+
+  @@unique([jurisdictionId, monitoringLocationId, parameterCode], map: "WaterGauge_place_gauge_param_key")
 }

@@ -11,7 +11,7 @@ export function feedUserAgent(): string {
 
 /** Strip api_key from a URL before it reaches a log or an error message. */
 export function redact(url: string): string {
-  return url.replace(/([?&]api_key=)[^&]+/i, '$1***')
+  return url.replace(/([?&]api_key=)[^&]+/gi, '$1***')
 }
 
 export async function getJson<T>(url: string, accept = 'application/json'): Promise<T> {

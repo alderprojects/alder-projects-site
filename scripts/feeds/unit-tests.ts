@@ -54,6 +54,11 @@ console.log('\n=== CPSC classify ===')
   check('real: pressure washer hoses are an every-house yard topic', real('Forney Recalls Pressure Washer Hoses Due to Risk of Serious Injury from Impact and Burn Hazards', 'Gardening Supplies')?.features.includes('all') === true)
   check('real: hand warmers are dropped', real('CLAM Outdoors Recalls Rechargeable Hand Warmers Due to Risk of Serious Injury or Death from Fire and Burn Hazards', 'Electric Blankets/Warmers') === null)
   check('real: blenders are dropped', real('Capital Brands Recalls About 31.5 Million Nutribullet 600 and 900 Series Blenders Due to Laceration and Burn Hazards', 'Blenders') === null)
+  const co = real('Champion Recalls Portable Generators Due to Carbon Monoxide Poisoning Hazard', 'Generators')!
+  check('generator with a CO hazard goes to generator houses only', co.features.join() === 'generator', co.features.join())
+  check('CO alarm recall is an every-house topic', real('Kidde Recalls Smoke and Carbon Monoxide Alarms Due to Failure to Alert', 'Smoke Alarms')?.features.includes('all') === true)
+  check('child bike trailers are not boating', real('Burley Recalls Child Bike Trailers Due to Fall Hazard', 'Bicycle Trailers') === null)
+  check('kids toys dropped', real("Fun Co. Recalls Kids' Toy Space Heater Play Sets", 'Toys') === null)
   check('date is a day', g.recallDate === '2026-12-17')
 }
 
@@ -64,6 +69,9 @@ console.log('\n=== CPSC match ===')
   check('feature match without a make', matchRecall(g, { features: ['generator'], makes: [] }) === 'feature')
   check('no match without the feature', matchRecall(g, { features: ['boat'], makes: ['Generac'] }) === null)
   check('short makes are ignored', matchRecall(g, { features: ['generator'], makes: ['GE'] }) === 'feature')
+  check('whole words only: Ace does not match Space Heaters', matchRecall(classifyRecall(HEATER)!, { features: [], makes: ['Ace'] }) === 'feature')
+  const blank = { ...g, brands: ['—', ''] }
+  check('a blank brand never matches every make', matchRecall(blank, { features: ['generator'], makes: ['Honda'] }) === 'feature')
   const h = classifyRecall(HEATER)!
   check('every-house topic matches any house', matchRecall(h, { features: [], makes: [] }) === 'feature')
   const b = recallBlock([
@@ -116,6 +124,7 @@ const ROWS: EiaRow[] = [
 
 console.log('\n=== secrets and words ===')
 {
+  check('every api key redacted', redact('https://x?api_key=a&b=1&api_key=b') === 'https://x?api_key=***&b=1&api_key=***')
   check('api key redacted', redact('https://api.eia.gov/v2/x?api_key=abc123&frequency=weekly') === 'https://api.eia.gov/v2/x?api_key=***&frequency=weekly')
   const g = classifyRecall(GEN)!
   const blocks = [recallBlock([{ item: g, strength: 'brand' }])!, fuelBlock(latestFuelPrices(ROWS), 'VT', new Date('2026-12-21T12:00:00Z'))!]

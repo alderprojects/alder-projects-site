@@ -95,7 +95,7 @@ export async function fetchPoint(lat: number, lon: number): Promise<NwsPoint> {
     gridY: Number(p.gridY),
     forecastZone: lastPart(p.forecastZone as string),
     countyZone: lastPart(p.county as string),
-    timeZone: String(p.timeZone),
+    timeZone: p.timeZone ? String(p.timeZone) : 'America/New_York',
   }
 }
 
@@ -112,7 +112,7 @@ export async function fetchForecast(pt: Pick<NwsPoint, 'gridId' | 'gridX' | 'gri
 export async function fetchStateAlerts(state: string): Promise<NwsAlert[]> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const r = await getJson<{ features: { id: string; properties: Record<string, any> }[] }>(
-    `/alerts/active?area=${encodeURIComponent(state)}`
+    `/alerts/active?area=${encodeURIComponent(state)}&status=actual&message_type=alert,update`
   )
   return (r.features || []).map((f) => {
     const p = f.properties || {}

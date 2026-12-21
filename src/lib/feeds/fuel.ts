@@ -30,12 +30,23 @@ export interface EiaRow {
 }
 
 export async function fetchFuelRows(apiKey: string, start: Date): Promise<EiaRow[]> {
-  const q = new URLSearchParams({ api_key: apiKey, frequency: 'weekly', start: isoDay(start), length: '5000' })
-  q.append('data[0]', 'value')
-  q.append('sort[0][column]', 'period')
-  q.append('sort[0][direction]', 'desc')
-  const r = await getJson<{ response?: { data?: EiaRow[] } }>(`${ROUTE}?${q.toString()}`)
-  return r.response?.data || []
+  // Residential only (process PRS), paged so year-ago weeks are never cut
+  // off by the 5000-row cap. The parser still checks names, so a wrong
+  // facet code shows up as zero prices, not a wrong price.
+  const out: EiaRow[] = []
+  for (let offset = 0; offset < 50_000; offset += 5000) {
+    const q = new URLSearchParams({ api_key: apiKey, frequency: 'weekly', start: isoDay(start), length: '5000', offset: String(offset) })
+    q.append('data[0]', 'value')
+    q.append('facets[process][]', 'PRS')
+    q.append('sort[0][column]', 'period')
+    q.append('sort[0][direction]', 'desc')
+    const r = await getJson<{ response?: { total?: number | string; data?: EiaRow[] } }>(`${ROUTE}?${q.toString()}`)
+    const rows = r.response?.data || []
+    out.push(...rows)
+    const total = Number(r.response?.total ?? rows.length)
+    if (rows.length < 5000 || out.length >= total) break
+  }
+  return out
 }
 
 export type Fuel = 'heating_oil' | 'propane'

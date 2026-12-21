@@ -33,7 +33,7 @@ export function parseIntensity(s: string | null | undefined): { level: CyanoRepo
   const text = (m ? m[2] : raw).replace(/\s*-\s*/g, ', ').trim()
   const code = m ? Number(m[1]) : NaN
   const level = code === 1 ? 'none' : code === 2 ? 'low' : code === 3 ? 'bloom' : 'unknown'
-  return { level, text: text.charAt(0).toLowerCase() + text.slice(1) }
+  return { level, text: text.toLowerCase() }
 }
 
 export async function fetchCyano(towns: string[]): Promise<CyanoReport[]> {

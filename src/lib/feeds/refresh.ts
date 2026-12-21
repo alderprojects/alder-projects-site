@@ -114,7 +114,7 @@ export async function refreshFema(now = new Date()): Promise<SourceResult> {
     if (!places.length) return { source: 'fema', status: 'skipped', written: 0, detail: 'no counties loaded' }
     const byFips = new Map(places.map((p) => [p.countyFips as string, p.id]))
     const covered = Array.from(byFips.keys())
-    const decls = await fetchRecentDeclarations(new Date(now.getTime() - 45 * DAY))
+    const decls = await fetchRecentDeclarations(new Date(now.getTime() - 120 * DAY))
     let written = 0
     for (const d of decls) {
       for (const fips of countiesFor(d, covered)) {
@@ -131,7 +131,7 @@ export async function refreshFema(now = new Date()): Promise<SourceResult> {
         written++
       }
     }
-    return { source: 'fema', status: 'ok', written, detail: `${decls.length} declarations in 45 days, ${written} for covered counties` }
+    return { source: 'fema', status: 'ok', written, detail: `${decls.length} declaration rows in 120 days, ${written} for covered counties` }
   } catch (e) {
     return { source: 'fema', status: 'failed', written: 0, detail: (e as Error).message.slice(0, 160) }
   }
@@ -139,7 +139,7 @@ export async function refreshFema(now = new Date()): Promise<SourceResult> {
 
 export async function refreshWater(now = new Date(), deadline = Date.now() + 20_000): Promise<SourceResult> {
   if (process.env.DISABLE_FEED_USGS === 'true') return { source: 'usgs', status: 'skipped', written: 0, detail: 'DISABLE_FEED_USGS' }
-  const gauges = await prisma.waterGauge.findMany({ where: { active: true } })
+  const gauges = await prisma.waterGauge.findMany({ where: { active: true, kind: { in: ['lake', 'river'] } } })
   if (!gauges.length) return { source: 'usgs', status: 'skipped', written: 0, detail: 'no gauges registered' }
   let written = 0
   let failed = 0
@@ -222,14 +222,31 @@ export async function refreshCyano(now = new Date()): Promise<SourceResult> {
   }
 }
 
-export async function runPublicFeeds(now = new Date()): Promise<SourceResult[]> {
+/**
+ * Each source starts only while the deadline has room for its worst case
+ * (two 10 s tries plus writes, about 25 s). A source that does not fit is
+ * reported as deferred and runs tomorrow.
+ */
+const SOURCE_WORST_MS = 25_000
+export async function runPublicFeeds(now = new Date(), budgetMs = 45_000): Promise<SourceResult[]> {
+  const deadline = Date.now() + budgetMs
+  const sources: [string, () => Promise<SourceResult>][] = [
+    // Most important first: if time runs short, the tail waits a day.
+    ['wfigs', () => refreshFires(now)],
+    ['fema', () => refreshFema(now)],
+    ['cpsc', () => refreshRecalls(now)],
+    ['eia', () => refreshFuel(now)],
+    ['usgs', () => refreshWater(now, Math.min(deadline, Date.now() + 20_000))],
+    ['vdh', () => refreshCyano(now)],
+  ]
   const out: SourceResult[] = []
-  out.push(await refreshRecalls(now))
-  out.push(await refreshFuel(now))
-  out.push(await refreshFema(now))
-  out.push(await refreshWater(now))
-  out.push(await refreshFires(now))
-  out.push(await refreshCyano(now))
+  for (const [name, run] of sources) {
+    if (deadline - Date.now() < SOURCE_WORST_MS) {
+      out.push({ source: name, status: 'skipped', written: 0, detail: 'deferred: out of time' })
+      continue
+    }
+    out.push(await run())
+  }
   return out
 }
 
@@ -314,8 +331,12 @@ export async function refreshTides(now = new Date(), deadline = Date.now() + 20_
   }
 }
 
-export async function runWeeklyFeeds(now = new Date()): Promise<SourceResult[]> {
-  return [await refreshDrought(now), await refreshTides(now)]
+export async function runWeeklyFeeds(now = new Date(), budgetMs = 55_000): Promise<SourceResult[]> {
+  // Leave 15 s back for one slow call and the writes; drought gets most of it.
+  const end = Date.now() + Math.max(0, budgetMs - 15_000)
+  const drought = await refreshDrought(now, Date.now() + Math.max(0, (end - Date.now()) * 0.6))
+  const tides = end - Date.now() > 5_000 ? await refreshTides(now, end) : { source: 'tides', status: 'skipped' as const, written: 0, detail: 'deferred: out of time' }
+  return [drought, tides]
 }
 
 export function feedsDetail(rs: SourceResult[]): string {

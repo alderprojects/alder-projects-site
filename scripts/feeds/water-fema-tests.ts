@@ -52,7 +52,9 @@ console.log('\n=== FEMA ===')
 }
 
 console.log('\n=== USGS water ===')
-const D = (time: string, value: number, unit = 'ft'): DailyValue => ({ time, value, unit })
+function D(time: string, value: number, unit = 'ft'): DailyValue {
+  return { time, value, unit }
+}
 {
   const rising = [D('2027-04-01', 10.0), D('2027-04-04', 10.3), D('2027-04-08', 11.25)]
   const c = levelChange(rising)!

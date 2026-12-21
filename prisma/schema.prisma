@@ -1644,6 +1644,8 @@ model Jurisdiction {
   zips         ZipJurisdiction[]
   seasonalNorm SeasonalNorm?
   homes        SecondHome[]
+  weatherPoint WeatherPoint?
+  weather      WeatherSnapshot[]
 
   @@index([state])
   @@index([parentId])
@@ -1981,4 +1983,43 @@ model CalendarToken {
   revokedAt DateTime?
 
   @@index([userId])
+}
+
+// ─── SECOND-HOME WEATHER (v7.5.1) ─────────────────────────────────────────
+// Add-only. Filled by the daily job's second-home-weather step from the
+// National Weather Service. Numbers are stored as NWS returned them.
+
+model WeatherPoint {
+  jurisdictionId String       @id
+  jurisdiction   Jurisdiction @relation(fields: [jurisdictionId], references: [id], onDelete: Cascade)
+  lat            Float
+  lon            Float
+  // "county_centroid" until a town or house point replaces it
+  pointBasis     String       @default("county_centroid")
+  gridId         String?
+  gridX          Int?
+  gridY          Int?
+  forecastZone   String?
+  countyZone     String?
+  timeZone       String?
+  resolvedAt     DateTime?
+  lastError      String?
+  updatedAt      DateTime     @updatedAt
+}
+
+model WeatherSnapshot {
+  id              String       @id @default(cuid())
+  jurisdictionId  String
+  jurisdiction    Jurisdiction @relation(fields: [jurisdictionId], references: [id], onDelete: Cascade)
+  fetchedAt       DateTime     @default(now())
+  issuedAt        DateTime?
+  lowF            Int?
+  highF           Int?
+  // WatchResult from src/lib/weather/rules.ts
+  watch           Json
+  severeAlertIds  String[]
+  // Alert ids that triggered a separate alert email from this snapshot
+  alertEmailSent  Boolean      @default(false)
+
+  @@index([jurisdictionId, fetchedAt])
 }

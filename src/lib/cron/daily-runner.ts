@@ -100,6 +100,18 @@ const STEPS: Step[] = [
     },
   },
   {
+    // v7.5.1 — NWS forecast and alerts for second-home places. No-op until
+    // WeatherPoint rows are loaded. Ahead of catalog-refresh, which can use
+    // the whole remaining budget.
+    name: 'second-home-weather',
+    estimateMs: 60_000,
+    disableFlag: 'DISABLE_SECOND_HOME_WEATHER',
+    run: async () => {
+      const { runWeatherRefresh, weatherDetail } = await import('@/lib/weather/refresh')
+      return weatherDetail(await runWeatherRefresh(55_000))
+    },
+  },
+  {
     name: 'catalog-refresh',
     estimateMs: 240_000,
     disableFlag: 'DISABLE_CATALOG_REFRESH',

@@ -1,0 +1,857 @@
+{
+ "source": "U.S. Census Bureau 2020 county population centers",
+ "rows": [
+  {
+   "jurisdictionId": "AK-02170",
+   "lat": 61.607,
+   "lon": -149.433,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "AL-01003",
+   "lat": 30.537,
+   "lon": -87.761,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "AZ-04005",
+   "lat": 35.476,
+   "lon": -111.602,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "AZ-04015",
+   "lat": 35.035,
+   "lon": -114.262,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "AZ-04017",
+   "lat": 34.862,
+   "lon": -110.205,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "AZ-04025",
+   "lat": 34.629,
+   "lon": -112.274,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "AZ-04027",
+   "lat": 32.641,
+   "lon": -114.605,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "CA-06009",
+   "lat": 38.157,
+   "lon": -120.645,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "CA-06053",
+   "lat": 36.615,
+   "lon": -121.647,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "CA-06057",
+   "lat": 39.22,
+   "lon": -120.915,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "CA-06079",
+   "lat": 35.342,
+   "lon": -120.666,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "CA-06097",
+   "lat": 38.412,
+   "lon": -122.72,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "CA-06109",
+   "lat": 37.972,
+   "lon": -120.325,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "CO-08037",
+   "lat": 39.601,
+   "lon": -106.733,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "CO-08049",
+   "lat": 40.051,
+   "lon": -105.979,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "CO-08117",
+   "lat": 39.572,
+   "lon": -106.056,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "DE-10005",
+   "lat": 38.662,
+   "lon": -75.331,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12005",
+   "lat": 30.213,
+   "lon": -85.671,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12009",
+   "lat": 28.225,
+   "lon": -80.691,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12015",
+   "lat": 26.954,
+   "lon": -82.117,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12021",
+   "lat": 26.204,
+   "lon": -81.693,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12055",
+   "lat": 27.463,
+   "lon": -81.445,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12061",
+   "lat": 27.671,
+   "lon": -80.441,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12081",
+   "lat": 27.478,
+   "lon": -82.52,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12083",
+   "lat": 29.136,
+   "lon": -82.126,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12085",
+   "lat": 27.146,
+   "lon": -80.246,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12087",
+   "lat": 24.747,
+   "lon": -81.245,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12091",
+   "lat": 30.552,
+   "lon": -86.566,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12105",
+   "lat": 28.042,
+   "lon": -81.787,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12111",
+   "lat": 27.334,
+   "lon": -80.357,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12115",
+   "lat": 27.201,
+   "lon": -82.416,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12119",
+   "lat": 28.833,
+   "lon": -82.025,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12127",
+   "lat": 29.072,
+   "lon": -81.126,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "FL-12131",
+   "lat": 30.544,
+   "lon": -86.19,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "HI-15001",
+   "lat": 19.673,
+   "lon": -155.428,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "HI-15009",
+   "lat": 20.863,
+   "lon": -156.492,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ID-16085",
+   "lat": 44.766,
+   "lon": -116.075,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MA-25001",
+   "lat": 41.692,
+   "lon": -70.329,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MA-25001-CHATHAM",
+   "lat": 41.692,
+   "lon": -70.329,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MA-25001-DENNIS",
+   "lat": 41.692,
+   "lon": -70.329,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MA-25003",
+   "lat": 42.457,
+   "lon": -73.218,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MA-25003-BECKET",
+   "lat": 42.457,
+   "lon": -73.218,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MA-25003-OTIS",
+   "lat": 42.457,
+   "lon": -73.218,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MA-25007",
+   "lat": 41.42,
+   "lon": -70.603,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MA-25007-EDGARTOWN",
+   "lat": 41.42,
+   "lon": -70.603,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MA-25007-OAKBLUFFS",
+   "lat": 41.42,
+   "lon": -70.603,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MA-25019",
+   "lat": 41.267,
+   "lon": -70.089,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MA-25019-NANTUCKET",
+   "lat": 41.267,
+   "lon": -70.089,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MD-24047",
+   "lat": 38.304,
+   "lon": -75.235,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ME-23005",
+   "lat": 43.746,
+   "lon": -70.305,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ME-23005-BRIDGTON",
+   "lat": 43.746,
+   "lon": -70.305,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ME-23005-PORTLAND",
+   "lat": 43.746,
+   "lon": -70.305,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ME-23007",
+   "lat": 44.707,
+   "lon": -70.226,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ME-23007-CARRABASSETTVALLEY",
+   "lat": 44.707,
+   "lon": -70.226,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ME-23007-RANGELEY",
+   "lat": 44.707,
+   "lon": -70.226,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ME-23009",
+   "lat": 44.471,
+   "lon": -68.468,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ME-23009-ELLSWORTH",
+   "lat": 44.471,
+   "lon": -68.468,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ME-23009-MOUNTDESERT",
+   "lat": 44.471,
+   "lon": -68.468,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ME-23017",
+   "lat": 44.279,
+   "lon": -70.614,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ME-23017-LOVELL",
+   "lat": 44.279,
+   "lon": -70.614,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ME-23017-NEWRY",
+   "lat": 44.279,
+   "lon": -70.614,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ME-23031",
+   "lat": 43.423,
+   "lon": -70.64,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ME-23031-KENNEBUNKPORT",
+   "lat": 43.423,
+   "lon": -70.64,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ME-23031-WELLS",
+   "lat": 43.423,
+   "lon": -70.64,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "ME-23031-YORK",
+   "lat": 43.423,
+   "lon": -70.64,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MI-26021",
+   "lat": 41.986,
+   "lon": -86.406,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MI-26035",
+   "lat": 43.944,
+   "lon": -84.826,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MI-26069",
+   "lat": 44.357,
+   "lon": -83.532,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MI-26085",
+   "lat": 43.957,
+   "lon": -85.799,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MI-26143",
+   "lat": 44.364,
+   "lon": -84.65,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MN-27001",
+   "lat": 46.571,
+   "lon": -93.53,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MN-27021",
+   "lat": 46.818,
+   "lon": -94.418,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MN-27035",
+   "lat": 46.431,
+   "lon": -94.162,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MN-27111",
+   "lat": 46.409,
+   "lon": -95.789,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MN-27137",
+   "lat": 47.078,
+   "lon": -92.307,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "MO-29029",
+   "lat": 38.073,
+   "lon": -92.746,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NC-37019",
+   "lat": 34.042,
+   "lon": -78.217,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NC-37031",
+   "lat": 34.744,
+   "lon": -76.819,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NC-37055",
+   "lat": 35.92,
+   "lon": -75.676,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NC-37099",
+   "lat": 35.333,
+   "lon": -83.199,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NC-37111",
+   "lat": 35.667,
+   "lon": -82.02,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NC-37189",
+   "lat": 36.218,
+   "lon": -81.686,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NH-33001",
+   "lat": 43.518,
+   "lon": -71.44,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NH-33001-ALTON",
+   "lat": 43.518,
+   "lon": -71.44,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NH-33001-LACONIA",
+   "lat": 43.518,
+   "lon": -71.44,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NH-33003",
+   "lat": 43.81,
+   "lon": -71.17,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NH-33003-BARTLETT",
+   "lat": 43.81,
+   "lon": -71.17,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NH-33009",
+   "lat": 43.837,
+   "lon": -71.957,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NH-33009-BRISTOL",
+   "lat": 43.837,
+   "lon": -71.957,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NH-33009-WATERVILLEVALLEY",
+   "lat": 43.837,
+   "lon": -71.957,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36013",
+   "lat": 42.245,
+   "lon": -79.315,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36013-CHAUTAUQUA",
+   "lat": 42.245,
+   "lon": -79.315,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36013-ELLERY",
+   "lat": 42.245,
+   "lon": -79.315,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36025",
+   "lat": 42.249,
+   "lon": -74.996,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36025-HANCOCK",
+   "lat": 42.249,
+   "lon": -74.996,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36025-MIDDLETOWN",
+   "lat": 42.249,
+   "lon": -74.996,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36031",
+   "lat": 44.168,
+   "lon": -73.676,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36031-NORTHELBA",
+   "lat": 44.168,
+   "lon": -73.676,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36031-SCHROON",
+   "lat": 44.168,
+   "lon": -73.676,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36039",
+   "lat": 42.298,
+   "lon": -73.979,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36039-HUNTER",
+   "lat": 42.298,
+   "lon": -73.979,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36039-WINDHAM",
+   "lat": 42.298,
+   "lon": -73.979,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36045",
+   "lat": 44.02,
+   "lon": -75.895,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36045-ALEXANDRIA",
+   "lat": 44.02,
+   "lon": -75.895,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36045-CAPEVINCENT",
+   "lat": 44.02,
+   "lon": -75.895,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36105",
+   "lat": 41.699,
+   "lon": -74.699,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36105-FALLSBURG",
+   "lat": 41.699,
+   "lon": -74.699,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36105-THOMPSON",
+   "lat": 41.699,
+   "lon": -74.699,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36113",
+   "lat": 43.393,
+   "lon": -73.711,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36113-BOLTON",
+   "lat": 43.393,
+   "lon": -73.711,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "NY-36113-QUEENSBURY",
+   "lat": 43.393,
+   "lon": -73.711,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "OH-39123",
+   "lat": 41.533,
+   "lon": -83.08,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "OR-41017",
+   "lat": 44.091,
+   "lon": -121.306,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "OR-41041",
+   "lat": 44.714,
+   "lon": -124.002,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "PA-42089",
+   "lat": 41.039,
+   "lon": -75.306,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "PA-42089-COOLBAUGH",
+   "lat": 41.039,
+   "lon": -75.306,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "PA-42089-TOBYHANNA",
+   "lat": 41.039,
+   "lon": -75.306,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "PA-42103",
+   "lat": 41.302,
+   "lon": -74.983,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "PA-42103-LACKAWAXEN",
+   "lat": 41.302,
+   "lon": -74.983,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "PA-42103-PALMYRA",
+   "lat": 41.302,
+   "lon": -74.983,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "PA-42127",
+   "lat": 41.54,
+   "lon": -75.308,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "PA-42127-LAKE",
+   "lat": 41.54,
+   "lon": -75.308,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "PA-42127-PAUPACK",
+   "lat": 41.54,
+   "lon": -75.308,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "SC-45013",
+   "lat": 32.318,
+   "lon": -80.787,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "SC-45019",
+   "lat": 32.826,
+   "lon": -79.978,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "SC-45043",
+   "lat": 33.458,
+   "lon": -79.251,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "TN-47155",
+   "lat": 35.864,
+   "lon": -83.582,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "TX-48061",
+   "lat": 26.047,
+   "lon": -97.561,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "TX-48215",
+   "lat": 26.236,
+   "lon": -98.185,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "UT-49043",
+   "lat": 40.727,
+   "lon": -111.471,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "UT-49053",
+   "lat": 37.13,
+   "lon": -113.524,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "VT-50025-DOVER",
+   "lat": 42.953,
+   "lon": -72.628,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "VT-50027",
+   "lat": 43.547,
+   "lon": -72.491,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "VT-50027-HARTFORD",
+   "lat": 43.547,
+   "lon": -72.491,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "VT-50027-LUDLOW",
+   "lat": 43.547,
+   "lon": -72.491,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "WI-55013",
+   "lat": 45.837,
+   "lon": -92.404,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "WI-55029",
+   "lat": 44.915,
+   "lon": -87.336,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "WI-55075",
+   "lat": 45.219,
+   "lon": -87.848,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "WI-55085",
+   "lat": 45.711,
+   "lon": -89.494,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "WI-55113",
+   "lat": 45.938,
+   "lon": -91.345,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "WI-55125",
+   "lat": 45.988,
+   "lon": -89.497,
+   "pointBasis": "county_centroid"
+  },
+  {
+   "jurisdictionId": "WI-55127",
+   "lat": 42.663,
+   "lon": -88.54,
+   "pointBasis": "county_centroid"
+  }
+ ]
+}

@@ -112,7 +112,7 @@ const STEPS: Step[] = [
     },
   },
   {
-    // v7.5.2/3 — public data feeds (CPSC recalls, EIA fuel, FEMA, USGS). Each
+    // v7.5.2-4 — daily public feeds (CPSC, EIA, FEMA, USGS, WFIGS, VDH). Each
     // source has its own DISABLE_FEED_* switch inside the step.
     name: 'public-feeds',
     estimateMs: 45_000,
@@ -120,6 +120,18 @@ const STEPS: Step[] = [
     run: async () => {
       const { runPublicFeeds, feedsDetail } = await import('@/lib/feeds/refresh')
       return feedsDetail(await runPublicFeeds())
+    },
+  },
+  {
+    // v7.5.4 — weekly public feeds: Drought Monitor (map updates Thursdays)
+    // and NOAA tide predictions for the coming week. Fridays only.
+    name: 'weekly-feeds',
+    estimateMs: 55_000,
+    disableFlag: 'DISABLE_WEEKLY_FEEDS',
+    when: (now) => now.getUTCDay() === 5,
+    run: async () => {
+      const { runWeeklyFeeds, feedsDetail } = await import('@/lib/feeds/refresh')
+      return feedsDetail(await runWeeklyFeeds())
     },
   },
   {

@@ -11,6 +11,24 @@ import { classifyRecall, fetchRecalls } from './recalls'
 import { fetchFuelRows, latestFuelPrices } from './fuel'
 import { countiesFor, fetchRecentDeclarations } from './fema'
 import { fetchDaily, levelChange } from './water'
+import { fetchDroughtCsv, parseDroughtCsv } from './drought'
+import { fetchHiLo, fetchTideStations, nearestStation } from './tides'
+import { fetchFires } from './wildfire'
+import { fetchCyano, latestByWater } from './cyanobacteria'
+
+async function pool<T>(items: T[], n: number, deadline: number, fn: (t: T) => Promise<void>): Promise<number> {
+  let i = 0
+  let done = 0
+  const worker = async () => {
+    while (i < items.length && Date.now() < deadline) {
+      const t = items[i++]
+      await fn(t)
+      done++
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker))
+  return done
+}
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -149,13 +167,155 @@ export async function refreshWater(now = new Date(), deadline = Date.now() + 20_
   return { source: 'usgs', status, written, detail: `${gauges.length} gauges, ${written} written, ${failed} failed` }
 }
 
+export async function refreshFires(now = new Date()): Promise<SourceResult> {
+  if (process.env.DISABLE_FEED_WFIGS === 'true') return { source: 'wfigs', status: 'skipped', written: 0, detail: 'DISABLE_FEED_WFIGS' }
+  try {
+    const places = await prisma.jurisdiction.findMany({ where: { kind: 'county', countyFips: { not: null } }, select: { id: true, countyFips: true } })
+    if (!places.length) return { source: 'wfigs', status: 'skipped', written: 0, detail: 'no counties loaded' }
+    const byFips = new Map(places.map((p) => [p.countyFips as string, p.id]))
+    const fires = await fetchFires(Array.from(byFips.keys()))
+    const day = now.toISOString().slice(0, 10)
+    for (const f of fires) {
+      await upsert({
+        source: 'wfigs',
+        // one row per fire per day, so size and containment have a history
+        sourceId: `wfigs:${f.countyFips}:${f.name}:${day}`,
+        kind: 'wildfire',
+        jurisdictionId: byFips.get(f.countyFips) || null,
+        state: f.state,
+        publishedAt: f.discovered ? new Date(f.discovered) : null,
+        facts: f,
+        url: null,
+      })
+    }
+    return { source: 'wfigs', status: 'ok', written: fires.length, detail: `${fires.length} wildfires in covered counties` }
+  } catch (e) {
+    return { source: 'wfigs', status: 'failed', written: 0, detail: (e as Error).message.slice(0, 160) }
+  }
+}
+
+/** June through October only; Vermont towns by name. */
+export async function refreshCyano(now = new Date()): Promise<SourceResult> {
+  if (process.env.DISABLE_FEED_VDH === 'true') return { source: 'vdh', status: 'skipped', written: 0, detail: 'DISABLE_FEED_VDH' }
+  const m = now.getUTCMonth()
+  if (m < 5 || m > 9) return { source: 'vdh', status: 'skipped', written: 0, detail: 'out of season' }
+  try {
+    const towns = await prisma.jurisdiction.findMany({ where: { state: 'VT', kind: 'town' }, select: { id: true, name: true } })
+    if (!towns.length) return { source: 'vdh', status: 'skipped', written: 0, detail: 'no Vermont towns loaded' }
+    const byName = new Map(towns.map((t) => [t.name.toLowerCase(), t.id]))
+    const reports = latestByWater(await fetchCyano(towns.map((t) => t.name)))
+    for (const r of reports) {
+      await upsert({
+        source: 'vdh',
+        sourceId: `vdh:${r.waterbody}:${r.reportDate}`,
+        kind: 'cyanobacteria',
+        jurisdictionId: byName.get(r.municipality.toLowerCase()) || null,
+        state: 'VT',
+        publishedAt: new Date(r.reportDate + 'T00:00:00Z'),
+        facts: r,
+        url: 'https://www.healthvermont.gov/environment/health-environment/cyanobacteria-blue-green-algae',
+      })
+    }
+    return { source: 'vdh', status: 'ok', written: reports.length, detail: `${reports.length} waterbodies` }
+  } catch (e) {
+    return { source: 'vdh', status: 'failed', written: 0, detail: (e as Error).message.slice(0, 160) }
+  }
+}
+
 export async function runPublicFeeds(now = new Date()): Promise<SourceResult[]> {
   const out: SourceResult[] = []
   out.push(await refreshRecalls(now))
   out.push(await refreshFuel(now))
   out.push(await refreshFema(now))
   out.push(await refreshWater(now))
+  out.push(await refreshFires(now))
+  out.push(await refreshCyano(now))
   return out
+}
+
+// ─── weekly sources (Fridays): drought map (updated Thursdays) and tides ───
+
+export async function refreshDrought(now = new Date(), deadline = Date.now() + 30_000): Promise<SourceResult> {
+  if (process.env.DISABLE_FEED_USDM === 'true') return { source: 'usdm', status: 'skipped', written: 0, detail: 'DISABLE_FEED_USDM' }
+  const places = await prisma.jurisdiction.findMany({ where: { kind: 'county', countyFips: { not: null } }, select: { id: true, countyFips: true } })
+  if (!places.length) return { source: 'usdm', status: 'skipped', written: 0, detail: 'no counties loaded' }
+  let written = 0
+  let failed = 0
+  const done = await pool(places, 6, deadline, async (p) => {
+    try {
+      const rows = parseDroughtCsv(await fetchDroughtCsv(p.countyFips as string, new Date(now.getTime() - 21 * DAY), now))
+      for (const r of rows) {
+        await upsert({
+          source: 'usdm',
+          sourceId: `usdm:${r.fips}:${r.mapDate}`,
+          kind: 'drought',
+          jurisdictionId: p.id,
+          state: r.state,
+          publishedAt: new Date(r.mapDate + 'T00:00:00Z'),
+          facts: r,
+          url: 'https://droughtmonitor.unl.edu/',
+        })
+        written++
+      }
+    } catch {
+      failed++
+    }
+  })
+  const deferred = places.length - done
+  return { source: 'usdm', status: failed && !written ? 'failed' : 'ok', written, detail: `${done} counties read, ${failed} failed, ${deferred} deferred` }
+}
+
+export async function refreshTides(now = new Date(), deadline = Date.now() + 20_000): Promise<SourceResult> {
+  if (process.env.DISABLE_FEED_TIDES === 'true') return { source: 'tides', status: 'skipped', written: 0, detail: 'DISABLE_FEED_TIDES' }
+  const coastal = await prisma.jurisdiction.findMany({
+    where: { coastal: true },
+    select: { id: true, weatherPoint: { select: { lat: true, lon: true } }, waterGauges: { where: { kind: 'tide', active: true } } },
+  })
+  if (!coastal.length) return { source: 'tides', status: 'skipped', written: 0, detail: 'no coastal places loaded' }
+  try {
+    // Assign the nearest station once per place (auto; a person can replace it).
+    const need = coastal.filter((c) => !c.waterGauges.length && c.weatherPoint)
+    if (need.length) {
+      const stations = await fetchTideStations()
+      for (const c of need) {
+        const s = nearestStation(c.weatherPoint!.lat, c.weatherPoint!.lon, stations)
+        if (!s) continue
+        const g = await prisma.waterGauge.create({
+          data: { jurisdictionId: c.id, monitoringLocationId: `NOAA-${s.id}`, name: s.name, parameterCode: 'hilo', kind: 'tide', checkedBy: `auto:nearest ${s.miles.toFixed(1)} mi` },
+        })
+        c.waterGauges.push(g)
+      }
+    }
+    let written = 0
+    let failed = 0
+    for (const c of coastal) {
+      for (const g of c.waterGauges) {
+        if (Date.now() > deadline) break
+        try {
+          const preds = await fetchHiLo(g.monitoringLocationId.replace(/^NOAA-/, ''), now, 192)
+          await upsert({
+            source: 'tides',
+            sourceId: `tides:${g.monitoringLocationId}:${now.toISOString().slice(0, 10)}`,
+            kind: 'tide_predictions',
+            jurisdictionId: c.id,
+            publishedAt: now,
+            facts: { station: g.name, stationId: g.monitoringLocationId, predictions: preds },
+            url: `https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=${g.monitoringLocationId.replace(/^NOAA-/, '')}`,
+          })
+          written++
+        } catch {
+          failed++
+        }
+      }
+    }
+    return { source: 'tides', status: failed && !written ? 'failed' : 'ok', written, detail: `${coastal.length} coastal places, ${written} stations, ${failed} failed` }
+  } catch (e) {
+    return { source: 'tides', status: 'failed', written: 0, detail: (e as Error).message.slice(0, 160) }
+  }
+}
+
+export async function runWeeklyFeeds(now = new Date()): Promise<SourceResult[]> {
+  return [await refreshDrought(now), await refreshTides(now)]
 }
 
 export function feedsDetail(rs: SourceResult[]): string {

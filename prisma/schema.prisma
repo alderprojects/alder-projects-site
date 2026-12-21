@@ -1646,6 +1646,7 @@ model Jurisdiction {
   homes        SecondHome[]
   weatherPoint WeatherPoint?
   weather      WeatherSnapshot[]
+  feedItems    FeedItem[]
 
   @@index([state])
   @@index([parentId])
@@ -1822,7 +1823,7 @@ model SecondHome {
   jurisdiction       Jurisdiction @relation(fields: [jurisdictionId], references: [id])
   nickname           String
   isPrimaryResidence Boolean      @default(false)
-  // "waterfront" | "dock" | "boat" | "septic" | "well" | "oil_or_propane" | "coastal" | "rents_out" | "generator" | "chimney"
+  // "waterfront" | "dock" | "boat" | "septic" | "well" | "oil_or_propane" | "coastal" | "rents_out" | "generator" | "chimney" | "pool" | "off_road"
   features           String[]
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
@@ -2022,4 +2023,28 @@ model WeatherSnapshot {
   alertEmailSent  Boolean      @default(false)
 
   @@index([jurisdictionId, fetchedAt])
+}
+
+// ─── PUBLIC DATA FEEDS (v7.5.2) ───────────────────────────────────────────
+// Add-only. One row per item from a public feed (CPSC recalls, EIA fuel
+// prices; USGS and FEMA follow). Facts are stored as the source gave them,
+// with the source URL and when we retrieved it. No owner data here.
+
+model FeedItem {
+  id             String        @id @default(cuid())
+  source         String // "cpsc" | "eia" | "usgs" | "fema"
+  sourceId       String        @unique // e.g. "cpsc:11101", "eia:VT:heating_oil:2026-12-15"
+  kind           String // "recall" | "fuel_price" | "water_level" | "disaster_declaration"
+  jurisdictionId String?
+  jurisdiction   Jurisdiction? @relation(fields: [jurisdictionId], references: [id], onDelete: Cascade)
+  state          String?
+  publishedAt    DateTime?
+  facts          Json
+  url            String?
+  retrievedAt    DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([source, publishedAt])
+  @@index([kind, state])
+  @@index([jurisdictionId])
 }

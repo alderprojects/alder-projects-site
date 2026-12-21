@@ -23,7 +23,8 @@
     "result:test": "tsx scripts/result/restructure-tests.ts",
     "daily:test": "tsx scripts/email/daily-tests.ts",
     "coverage:wiring": "tsx scripts/coverage/wiring-tests.ts",
-    "weather:test": "tsx scripts/weather/unit-tests.ts"
+    "weather:test": "tsx scripts/weather/unit-tests.ts",
+    "feeds:test": "tsx scripts/feeds/unit-tests.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.30.1",

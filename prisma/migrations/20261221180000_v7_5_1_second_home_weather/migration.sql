@@ -18,6 +18,10 @@ CREATE TABLE "WeatherPoint" (
     "timeZone" TEXT,
     "resolvedAt" TIMESTAMP(3),
     "lastError" TEXT,
+    "firstFreezeSeason" INTEGER,
+    "firstFreezeLowF" INTEGER,
+    "firstFreezeDay" TEXT,
+    "firstFreezeUntil" TIMESTAMP(3),
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "WeatherPoint_pkey" PRIMARY KEY ("jurisdictionId")

@@ -43,6 +43,8 @@ function line(i: WatchItem, place: string): string {
       return `First freeze of the season looks likely: down to ${deg(f.lowF)}${when(f.lowDay)}.`
     case 'hot_days':
       return `Hot stretch ahead: up to ${deg(f.highF)}${when(f.highDay)}.`
+    case 'other_alert':
+      return `${f.event} for ${place}${from(f.startsLocal)}.`
   }
 }
 
@@ -54,6 +56,7 @@ function question(i: WatchItem): WatchBlock['question'] {
     case 'ice':
     case 'flood':
     case 'wind':
+    case 'other_alert':
       return {
         id: 'weather_contact',
         text: 'Is there someone nearby who could look at the house after it passes?',
@@ -85,9 +88,12 @@ function question(i: WatchItem): WatchBlock['question'] {
 
 export function sourceLine(issuedAt: string | null, timeZone: string): string {
   if (!issuedAt) return 'From the National Weather Service. Check weather.gov for the latest.'
-  const t = new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone }).format(
-    new Date(issuedAt)
-  )
+  let t: string
+  try {
+    t = new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: timeZone || 'America/New_York' }).format(new Date(issuedAt))
+  } catch {
+    return 'From the National Weather Service. Check weather.gov for the latest.'
+  }
   return `From the National Weather Service, issued ${t}. Forecasts change; weather.gov has the latest.`
 }
 
@@ -98,7 +104,11 @@ export function watchBlock(
   range: { lowF?: number; highF?: number }
 ): WatchBlock {
   const source = sourceLine(w.issuedAt, timeZone)
-  if (w.quiet || w.items.length === 0) {
+  if (!w.quiet && w.items.length === 0) {
+    // No forecast came back: say so rather than calling the week quiet.
+    return { title: 'Weather at the house', lines: ['The forecast for the house was not available this morning. weather.gov has it.'], source }
+  }
+  if (w.quiet) {
     const r =
       range.lowF !== undefined && range.highF !== undefined
         ? ` Lows near ${deg(range.lowF)}, highs near ${deg(range.highF)}.`

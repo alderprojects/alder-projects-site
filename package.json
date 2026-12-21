@@ -24,7 +24,7 @@
     "daily:test": "tsx scripts/email/daily-tests.ts",
     "coverage:wiring": "tsx scripts/coverage/wiring-tests.ts",
     "weather:test": "tsx scripts/weather/unit-tests.ts",
-    "feeds:test": "tsx scripts/feeds/unit-tests.ts"
+    "feeds:test": "tsx scripts/feeds/unit-tests.ts && tsx scripts/feeds/water-fema-tests.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.30.1",

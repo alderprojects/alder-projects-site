@@ -111,6 +111,11 @@ model Household {
   members    HouseholdMember[]
   properties Property[]
   projects   Project[]
+
+  // v7.5.0 second-home calendar (back-relations only; no column change)
+  secondHomes  SecondHome[]
+  vendors      Vendor[]
+  subscription SecondHomeSubscription?
 }
 
 model HouseholdMember {
@@ -1597,4 +1602,383 @@ model HomeSummary {
 
   @@index([homeRecordId, queuedAt])
   @@index([status])
+}
+
+// =============================================================================
+// SECOND-HOME CALENDAR (v7.5.0) — add-only; nothing above is changed
+// =============================================================================
+//
+// Reference data loaded from the deadline-pull research (one row per place
+// and question), the rules that turn answers into calendar dates, and what an
+// owner records about their second home. Dates are always computed by code
+// from DeadlineRule rows; no model ever writes a date.
+//
+// Consent for these features reuses the append-only ConsentRecord table with
+// new scope values: "DEADLINE_EMAIL" (weekly email, double opt-in) and
+// "AUTO_RENEWAL" (Vermont's separate renewal opt-in). No text messages in v1.
+
+// A county or town page. id is the research place id, e.g. "FL-12071" or
+// "VT-50001-SALISBURY".
+model Jurisdiction {
+  id              String   @id
+  state           String
+  name            String
+  kind            String // "county" | "town"
+  countyFips      String?
+  townGeoid       String?
+  parentId        String?
+  setsTaxCalendar Boolean  @default(true)
+  coastal         Boolean  @default(false)
+  seasonalUnits   Int?
+  // Place group from the coverage model: "A" calendar-ready | "B" calendar
+  // with gaps | "C" partial | "R" pointer page. Recomputed on every load.
+  coverageBin     String?
+  region          String? // "northeast_lake" | "midwest_lake" | "mountain_west" | "florida_coast" | "southeast_coast" | "west_coast"
+  officeUrl       String?
+  officePhone     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  answers      PlaceAnswer[]
+  rules        DeadlineRule[]
+  zips         ZipJurisdiction[]
+  seasonalNorm SeasonalNorm?
+  homes        SecondHome[]
+
+  @@index([state])
+  @@index([parentId])
+  @@index([coverageBin])
+}
+
+// An official page an answer was read from. sha256 and quoteFound are
+// written only by the backend source checker, never by research.
+model PlaceSource {
+  id            String    @id @default(cuid())
+  url           String    @unique
+  retrievedAt   DateTime
+  sha256        String?
+  quoteFound    Boolean?
+  checkerStatus String    @default("UNCHECKED") // UNCHECKED | OK | CHANGED | QUOTE_MISSING | BLOCKED | GONE
+  lastCheckedAt DateTime?
+
+  answers PlaceAnswer[]
+}
+
+// One answer to one question for one place: the current row. Superseded
+// values move to PlaceAnswerHistory. Grade is derived on load:
+// 5 checked, 4 official source, 3 second look, 2 last year's,
+// 1 not yet, 0 doesn't apply.
+model PlaceAnswer {
+  id              String        @id @default(cuid())
+  jurisdictionId  String
+  jurisdiction    Jurisdiction  @relation(fields: [jurisdictionId], references: [id], onDelete: Cascade)
+  slot            String // "due_dates" | "penalty" | ... (16 questions)
+  value           String?
+  grade           Int
+  basis           String? // "local" | "state_law" | "window"
+  confidence      String? // "HIGH" | "MEDIUM" | "LOW"
+  sourceId        String?
+  source          PlaceSource?  @relation(fields: [sourceId], references: [id])
+  quote           String?
+  checkedAt       DateTime?
+  // Checked expires when the next tax year's bill posts or after 12 months.
+  expiresAt       DateTime?
+  backlogMethod   String? // "town research" | "phone" | "browser pass" | "data file" | "statute unclear" | "not posted yet"
+  backlogExpected String?
+  version         Int           @default(1)
+  loadedAt        DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  rules     DeadlineRule[]
+  feedback  AnswerFeedback[]
+  history   PlaceAnswerHistory[]
+
+  @@unique([jurisdictionId, slot])
+  @@index([grade])
+  @@index([expiresAt])
+}
+
+model PlaceAnswerHistory {
+  id           String      @id @default(cuid())
+  answerId     String
+  answer       PlaceAnswer @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  version      Int
+  value        String?
+  grade        Int
+  supersededAt DateTime    @default(now())
+
+  @@index([answerId, version])
+}
+
+// A calendar event parsed from an answer. Code turns these into concrete
+// dates for the next 18 months; "relative" rules never get a computed day.
+model DeadlineRule {
+  id              String       @id @default(cuid())
+  answerId        String
+  answer          PlaceAnswer  @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  jurisdictionId  String
+  jurisdiction    Jurisdiction @relation(fields: [jurisdictionId], references: [id], onDelete: Cascade)
+  kind            String // "tax_due" | "installment_due" | "delinquent" | "appeal_deadline" | ...
+  label           String
+  type            String // "fixed" | "yearly" | "window" | "relative"
+  month           Int?
+  day             Int?
+  rrule           String?
+  nthWeekdayJson  Json?
+  windowStart     String? // "MM-DD"
+  windowEnd       String? // "MM-DD"
+  relativeTo      String?
+  offsetDays      Int?
+  weekendRule     String       @default("unknown") // "next_business_day" | "none" | "unknown"
+  year            Int?
+  amountOrPercent String?
+  appliesTo       String       @default("all owners")
+  sourceWords     String
+  createdAt       DateTime     @default(now())
+
+  @@index([jurisdictionId])
+  @@index([answerId])
+  @@index([kind])
+}
+
+// Statewide rules for second-home owners (residency day counts, septic and
+// well at sale, law changes this year).
+model StatePack {
+  state       String   @id
+  itemsJson   Json
+  retrievedAt DateTime
+  updatedAt   DateTime @updatedAt
+}
+
+// ZIP lookup. A ZIP can span several places; share is the fraction of
+// addresses in that place. Not indexed by search engines.
+model ZipJurisdiction {
+  zip            String
+  jurisdictionId String
+  jurisdiction   Jurisdiction @relation(fields: [jurisdictionId], references: [id], onDelete: Cascade)
+  share          Float?
+
+  @@id([zip, jurisdictionId])
+  @@index([jurisdictionId])
+}
+
+// NOAA 1991-2020 freeze normals from the nearest station.
+model SeasonalNorm {
+  jurisdictionId  String       @id
+  jurisdiction    Jurisdiction @relation(fields: [jurisdictionId], references: [id], onDelete: Cascade)
+  frostLastSpring String? // "MM-DD", median
+  frostFirstFall  String? // "MM-DD", median
+  frostRare       Boolean      @default(false)
+  stationId       String?
+  stationName     String?
+  distMi          Float?
+  hurricaneSeason Boolean      @default(false)
+  sourceUrl       String?
+  updatedAt       DateTime     @updatedAt
+}
+
+// The one-tap house log items (seed content, versioned).
+model TaskTemplate {
+  id        String   @id // e.g. "septic_pumped"
+  version   Int      @default(1)
+  defJson   Json
+  active    Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+// Slot 2 of the weekly email, by region and week.
+model SeasonCalendarEntry {
+  id        String   @id @default(cuid())
+  region    String
+  week      Int
+  entryJson Json
+  version   Int      @default(1)
+
+  @@unique([region, week, version])
+}
+
+// Slot 4 partners. Empty until partners are arranged.
+model PartnerOffer {
+  id         String   @id @default(cuid())
+  category   String
+  region     String?
+  name       String
+  url        String
+  disclosure String // shown beside every affiliate link
+  active     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([category, region, active])
+}
+
+// An owner's second home. No street address: a nickname and its place.
+model SecondHome {
+  id                 String       @id @default(cuid())
+  householdId        String
+  household          Household    @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  jurisdictionId     String
+  jurisdiction       Jurisdiction @relation(fields: [jurisdictionId], references: [id])
+  nickname           String
+  isPrimaryResidence Boolean      @default(false)
+  // "waterfront" | "dock" | "boat" | "septic" | "well" | "oil_or_propane" | "coastal" | "rents_out" | "generator" | "chimney"
+  features           String[]
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  archivedAt         DateTime?
+
+  logEntries HouseLogEntry[]
+  nights     NightEntry[]
+
+  @@index([householdId])
+  @@index([jurisdictionId])
+}
+
+// The owner's vendors, entered once and picked on log items.
+model Vendor {
+  id          String    @id @default(cuid())
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  name        String
+  trade       String
+  phone       String?
+  createdAt   DateTime  @default(now())
+  archivedAt  DateTime?
+
+  logEntries HouseLogEntry[]
+
+  @@index([householdId])
+}
+
+// One tap on a log item. Append-only; a correction is a new row.
+model HouseLogEntry {
+  id           String     @id @default(cuid())
+  secondHomeId String
+  secondHome   SecondHome @relation(fields: [secondHomeId], references: [id], onDelete: Cascade)
+  taskId       String
+  taskVersion  Int        @default(1)
+  choice       String // "done" | "not_yet" | "not_for_my_house" | a preset choice
+  extraJson    Json?
+  vendorId     String?
+  vendor       Vendor?    @relation(fields: [vendorId], references: [id])
+  photoBlobUrl String?
+  occurredOn   DateTime   @db.Date
+  userId       String?
+  createdAt    DateTime   @default(now())
+
+  @@index([secondHomeId, occurredOn])
+  @@index([taskId])
+}
+
+// Nights by state, typed by the owner (never GPS). Shown as a count only.
+model NightEntry {
+  id           String      @id @default(cuid())
+  userId       String
+  householdId  String
+  state        String
+  night        DateTime    @db.Date
+  secondHomeId String?
+  secondHome   SecondHome? @relation(fields: [secondHomeId], references: [id])
+  kind         String      @default("owner") // "owner" | "guest"
+  createdAt    DateTime    @default(now())
+
+  @@unique([userId, night, kind])
+  @@index([householdId, state, night])
+}
+
+// "Does this match your bill?" and the gap prompts. Never published until an
+// official source confirms it.
+model AnswerFeedback {
+  id           String      @id @default(cuid())
+  answerId     String
+  answer       PlaceAnswer @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  userId       String?
+  anonId       String?
+  kind         String // "match_yes" | "match_no" | "unsure" | "reported_date" | "reported_link" | "find_next"
+  reportedDate DateTime?   @db.Date
+  reportedWhich String? // "full" | "first" | "second" | "other"
+  reportedUrl  String?
+  status       String      @default("QUEUED") // QUEUED | CONFIRMED | REJECTED | DATA_ONLY
+  createdAt    DateTime    @default(now())
+  resolvedAt   DateTime?
+
+  @@index([answerId, kind])
+  @@index([status, createdAt])
+}
+
+// The two discovery questions on each place page.
+model ResearchAnswer {
+  id             String   @id @default(cuid())
+  userId         String?
+  anonId         String?
+  jurisdictionId String?
+  question       String // "penalty_last_2y" | "how_track_today"
+  choice         String
+  createdAt      DateTime @default(now())
+
+  @@index([question, createdAt])
+}
+
+model SecondHomeSubscription {
+  id                     String    @id @default(cuid())
+  householdId            String    @unique
+  household              Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  plan                   String // "free" | "monthly" | "annual" | "household"
+  status                 String    @default("ACTIVE") // ACTIVE | PAST_DUE | CANCELED
+  seats                  Int       @default(1)
+  stripeCustomerId       String?
+  stripeSubscriptionId   String?   @unique
+  renewsAt               DateTime?
+  renewalNoticeSentAt    DateTime?
+  canceledAt             DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+}
+
+// Lead-time preferences for date reminders.
+model ReminderPreference {
+  userId    String   @id
+  leadDays  Int[]    @default([30, 7, 1])
+  weeklyOn  Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+// Every email sent; the unique key prevents duplicate sends from a re-run.
+model DigestSend {
+  id         String    @id @default(cuid())
+  userId     String
+  kind       String // "weekly" | "reminder" | "correction" | "renewal_notice"
+  periodKey  String // e.g. "2027-W03" or "<ruleId>:2027-01-31:7"
+  providerId String?
+  status     String    @default("PENDING") // PENDING | SENT | FAILED
+  error      String?
+  contentJson Json?
+  createdAt  DateTime  @default(now())
+  sentAt     DateTime?
+
+  @@unique([userId, kind, periodKey])
+  @@index([status, createdAt])
+}
+
+// A date that changed after owners were told it. Drives correction emails.
+model AnswerCorrection {
+  id         String    @id @default(cuid())
+  answerId   String
+  oldValue   String?
+  newValue   String?
+  reason     String
+  createdAt  DateTime  @default(now())
+  notifiedAt DateTime?
+
+  @@index([notifiedAt])
+}
+
+// Private calendar feed token (store only the hash).
+model CalendarToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+
+  @@index([userId])
 }

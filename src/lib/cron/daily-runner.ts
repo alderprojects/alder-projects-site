@@ -112,6 +112,17 @@ const STEPS: Step[] = [
     },
   },
   {
+    // v7.5.2 — public data feeds (CPSC recalls, EIA fuel prices). Each
+    // source has its own DISABLE_FEED_* switch inside the step.
+    name: 'public-feeds',
+    estimateMs: 30_000,
+    disableFlag: 'DISABLE_PUBLIC_FEEDS',
+    run: async () => {
+      const { runPublicFeeds, feedsDetail } = await import('@/lib/feeds/refresh')
+      return feedsDetail(await runPublicFeeds())
+    },
+  },
+  {
     name: 'catalog-refresh',
     estimateMs: 240_000,
     disableFlag: 'DISABLE_CATALOG_REFRESH',
